@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import mimetypes
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -150,7 +151,7 @@ class Handler(BaseHTTPRequestHandler):
                     args["session_id"],
                     args["reference_id"],
                     args["replacement"],
-                    args.get("reason") or "Replacement supplied by demo agent.",
+                    args.get("reason") or "Replacement selected in the web demo.",
                 ),
                 "/api/audit/remove": lambda: GATE.remove_reference(
                     args["session_id"],
@@ -168,13 +169,17 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.send_json(routes[parsed.path]())
         except Exception as exc:
+            print(f"CiteGate request error on {parsed.path}: {exc}")
             self.send_json({"error": str(exc)}, status=400)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the CiteGate web demo")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument(
+        "--host",
+        default=os.environ.get("HOST", "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1"),
+    )
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8765")))
     args = parser.parse_args()
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"CiteGate demo: http://{args.host}:{args.port}")

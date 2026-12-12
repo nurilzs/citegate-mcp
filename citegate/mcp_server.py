@@ -123,7 +123,18 @@ class CiteGateMCP:
                         "type": "object",
                         "properties": {
                             "title": {"type": "string"},
-                            "claims": {"type": "array", "items": {"type": "object"}},
+                            "claims": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {"type": "string"},
+                                        "text": {"type": "string"},
+                                        "reference_id": {"type": "string"},
+                                    },
+                                    "required": ["id", "text", "reference_id"],
+                                },
+                            },
                             "references": {
                                 "type": "array",
                                 "items": REFERENCE_SCHEMA,

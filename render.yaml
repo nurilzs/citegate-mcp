@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: citegate-mcp
+    runtime: python
+    plan: free
+    buildCommand: pip install .
+    startCommand: python3 -m citegate.http_server
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7

@@ -1,9 +1,9 @@
 # CiteGate benchmark report
 
 - Cases: 24
-- Exact-status accuracy: 23/24 (95.8%)
+- Exact-status accuracy: 22/24 (91.7%)
 - Fabricated references passed as verified: 0/6
-- Real verified references rejected: 1/9
+- Real verified references rejected: 2/9
 
 | Case | Category | Expected | Actual | Score |
 |---|---|---|---|---:|
@@ -29,7 +29,7 @@
 | fabricated-06 | fabricated | not_found | not_found | 0.3822 |
 | insufficient-01 | insufficient_data | insufficient_data | insufficient_data | 0.0 |
 | insufficient-02 | insufficient_data | insufficient_data | insufficient_data | 0.0 |
-| hard-01 | hard_no_doi | verified | verified | 0.9467 |
+| hard-01 | hard_no_doi | verified | ambiguous | 0.6554 |
 | hard-02 | hard_generic_title | ambiguous | ambiguous | 0.8889 |
 
 ## Limitations

@@ -1,12 +1,12 @@
 {
-  "generated_at": 1797064573,
+  "generated_at": 1797063739,
   "total": 24,
-  "correct": 23,
-  "exact_status_accuracy": 0.9583,
+  "correct": 22,
+  "exact_status_accuracy": 0.9167,
   "fabricated_total": 6,
   "fabricated_passed_as_verified": 0,
   "real_verified_total": 9,
-  "real_verified_rejected": 1,
+  "real_verified_rejected": 2,
   "false_negative_definition": "A fabricated or mismatched reference passed as verified.",
   "false_positive_definition": "A real verified reference rejected or marked unresolved.",
   "rows": [
@@ -107,10 +107,10 @@
       "evidence_title": "Attention Is All You Need",
       "evidence_doi": "10.65215/ysbyhc05",
       "sources_checked": [
-        "Crossref",
-        "OpenAlex"
+        "Crossref"
       ],
       "source_errors": [
+        "Could not check api.openalex.org: HTTP Error 429: Too Many Requests",
         "Could not check api.semanticscholar.org: HTTP Error 429: "
       ]
     },
@@ -126,10 +126,10 @@
       "evidence_title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
       "evidence_doi": "10.18653/v1/n19-1423",
       "sources_checked": [
-        "Crossref",
-        "OpenAlex"
+        "Crossref"
       ],
       "source_errors": [
+        "Could not check api.openalex.org: HTTP Error 429: Too Many Requests",
         "Could not check api.semanticscholar.org: HTTP Error 429: "
       ]
     },
@@ -145,10 +145,10 @@
       "evidence_title": "Deep Residual Learning for Image Recognition",
       "evidence_doi": "10.1109/cvpr.2016.90",
       "sources_checked": [
-        "Crossref",
-        "OpenAlex"
+        "Crossref"
       ],
       "source_errors": [
+        "Could not check api.openalex.org: HTTP Error 429: Too Many Requests",
         "Could not check api.semanticscholar.org: HTTP Error 429: "
       ]
     },
@@ -199,10 +199,11 @@
       "evidence_doi": "10.1038/s41598-023-41032-5",
       "sources_checked": [
         "Crossref",
-        "OpenAlex"
+        "OpenAlex",
+        "Semantic Scholar"
       ],
       "source_errors": [
-        "Could not check api.semanticscholar.org: HTTP Error 429: "
+        "Could not check api.openalex.org: HTTP Error 429: Too Many Requests"
       ]
     },
     {
@@ -234,10 +235,10 @@
       "evidence_title": "Attention Is All You Need",
       "evidence_doi": "10.65215/ysbyhc05",
       "sources_checked": [
-        "Crossref",
-        "OpenAlex"
+        "Crossref"
       ],
       "source_errors": [
+        "Could not check api.openalex.org: HTTP Error 429: Too Many Requests",
         "Could not check api.semanticscholar.org: HTTP Error 429: "
       ]
     },
@@ -274,7 +275,8 @@
         "OpenAlex"
       ],
       "source_errors": [
-        "Could not check api.semanticscholar.org: HTTP Error 429: "
+        "Could not check api.openalex.org: HTTP Error 429: Too Many Requests",
+        "Could not check api.semanticscholar.org: Remote end closed connection without response"
       ]
     },
     {
@@ -289,11 +291,11 @@
       "evidence_title": null,
       "evidence_doi": null,
       "sources_checked": [
-        "Crossref",
-        "OpenAlex"
+        "Crossref"
       ],
       "source_errors": [
-        "Could not check api.semanticscholar.org: HTTP Error 429: "
+        "Could not check api.openalex.org: HTTP Error 429: Too Many Requests",
+        "Could not check api.semanticscholar.org: Remote end closed connection without response"
       ]
     },
     {
@@ -308,10 +310,10 @@
       "evidence_title": null,
       "evidence_doi": null,
       "sources_checked": [
-        "Crossref",
-        "OpenAlex"
+        "Crossref"
       ],
       "source_errors": [
+        "Could not check api.openalex.org: HTTP Error 429: Too Many Requests",
         "Could not check api.semanticscholar.org: HTTP Error 429: "
       ]
     },
@@ -331,6 +333,7 @@
         "OpenAlex"
       ],
       "source_errors": [
+        "Could not check api.openalex.org: HTTP Error 429: Too Many Requests",
         "Could not check api.semanticscholar.org: HTTP Error 429: "
       ]
     },
@@ -346,11 +349,12 @@
       "evidence_title": null,
       "evidence_doi": null,
       "sources_checked": [
-        "Crossref",
-        "OpenAlex",
-        "Semantic Scholar"
+        "Crossref"
       ],
-      "source_errors": []
+      "source_errors": [
+        "Could not check api.openalex.org: HTTP Error 429: Too Many Requests",
+        "Could not check api.semanticscholar.org: HTTP Error 429: "
+      ]
     },
     {
       "id": "fabricated-06",
@@ -364,10 +368,10 @@
       "evidence_title": null,
       "evidence_doi": null,
       "sources_checked": [
-        "Crossref",
-        "OpenAlex"
+        "Crossref"
       ],
       "source_errors": [
+        "Could not check api.openalex.org: Remote end closed connection without response",
         "Could not check api.semanticscholar.org: HTTP Error 429: "
       ]
     },
@@ -403,18 +407,18 @@
       "id": "hard-01",
       "category": "hard_no_doi",
       "expected": "verified",
-      "actual": "verified",
-      "correct": true,
-      "score": 0.9467,
-      "recommended_action": "keep",
-      "explanation": "The work was found and the supplied metadata match the record.",
-      "evidence_title": "5\u5206\u3067\u5206\u304b\u308b !? \u6709\u540d\u8ad6\u6587\u30ca\u30ca\u30e1\u8aad\u307f\uff1aTom B. Brown et al. : Language Models are Few-Shot Learners",
-      "evidence_doi": null,
+      "actual": "ambiguous",
+      "correct": false,
+      "score": 0.6554,
+      "recommended_action": "ask_user_to_choose",
+      "explanation": "A similar work exists, but the identity match is not strong enough to verify automatically.",
+      "evidence_title": "Language Models are Few-shot Multilingual Learners",
+      "evidence_doi": "10.18653/v1/2021.mrl-1.1",
       "sources_checked": [
-        "Crossref",
-        "OpenAlex"
+        "Crossref"
       ],
       "source_errors": [
+        "Could not check api.openalex.org: HTTP Error 429: Too Many Requests",
         "Could not check api.semanticscholar.org: HTTP Error 429: "
       ]
     },
@@ -430,10 +434,10 @@
       "evidence_title": "Artificial Intelligence for Artificial Artificial Intelligence",
       "evidence_doi": "10.1609/aaai.v25i1.8096",
       "sources_checked": [
-        "Crossref",
-        "OpenAlex"
+        "Crossref"
       ],
       "source_errors": [
+        "Could not check api.openalex.org: HTTP Error 429: Too Many Requests",
         "Could not check api.semanticscholar.org: HTTP Error 429: "
       ]
     }
@@ -451,10 +455,29 @@
       "evidence_title": "Attention Is All You Need",
       "evidence_doi": "10.65215/ysbyhc05",
       "sources_checked": [
-        "Crossref",
-        "OpenAlex"
+        "Crossref"
       ],
       "source_errors": [
+        "Could not check api.openalex.org: HTTP Error 429: Too Many Requests",
+        "Could not check api.semanticscholar.org: HTTP Error 429: "
+      ]
+    },
+    {
+      "id": "hard-01",
+      "category": "hard_no_doi",
+      "expected": "verified",
+      "actual": "ambiguous",
+      "correct": false,
+      "score": 0.6554,
+      "recommended_action": "ask_user_to_choose",
+      "explanation": "A similar work exists, but the identity match is not strong enough to verify automatically.",
+      "evidence_title": "Language Models are Few-shot Multilingual Learners",
+      "evidence_doi": "10.18653/v1/2021.mrl-1.1",
+      "sources_checked": [
+        "Crossref"
+      ],
+      "source_errors": [
+        "Could not check api.openalex.org: HTTP Error 429: Too Many Requests",
         "Could not check api.semanticscholar.org: HTTP Error 429: "
       ]
     }

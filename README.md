@@ -116,6 +116,12 @@ The demo draft contains:
 
 The gate starts blocked, opens only after correction and replacement, and shows the complete audit trail.
 
+## Deploy the web demo
+
+The demo server reads `HOST` and `PORT` from the environment, so it can run on a hosted platform without code changes. A `render.yaml` Blueprint and a `Procfile` are included.
+
+On Render, create a Blueprint from this repository, or create a Web Service with build command `pip install .` and start command `python3 -m citegate.http_server`. The platform supplies `PORT`, and the server binds to `0.0.0.0` automatically when `PORT` is set.
+
 ## Benchmark
 
 Benchmark is not an MCP feature. It is the exam used to measure the MCP.
