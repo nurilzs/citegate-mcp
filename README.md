@@ -4,12 +4,14 @@
 
 CiteGate is a citation integrity gate for AI research agents. Existing tools can check whether a reference exists. CiteGate closes the loop inside the agent workflow: it blocks unresolved citations, forces correction or replacement, rechecks every replacement, and records the evidence behind each decision.
 
+New here? Start with [CiteGate in plain English](PLAIN-ENGLISH.md), a jargon-free explanation of the problem, the gate, and the benchmark.
+
 ## Why this exists
 
 AI research agents can produce citations that look convincing but are fabricated, attached to the wrong DOI, or damaged in their metadata.
 
-- Walters and Wilder found that 55% of GPT-3.5 citations and 18% of GPT-4 citations in their 2023 experiment were fabricated.
-- Linardon et al. found 35 fabricated citations out of 176, or 19.9%, in GPT-4o mental-health literature reviews generated in June 2025.
+- Walters and Wilder found that 55% of GPT-3.5 citations and 18% of GPT-4 citations in their 2023 experiment were fabricated ([Scientific Reports, 2023](https://doi.org/10.1038/s41598-023-41032-5)).
+- Linardon et al. found 35 fabricated citations out of 176, or 19.9%, in GPT-4o mental-health literature reviews generated in June 2025 ([JMIR Mental Health, 2025](https://doi.org/10.2196/80371)).
 - A real paper can still have the wrong year, venue, authors, or DOI.
 - A real paper does not automatically support the claim attached to it.
 - A journal being absent from DOAJ does not make it predatory.
@@ -74,11 +76,15 @@ Journal checking returns evidence such as ISSN, DOAJ listing, publisher, peer-re
 
 ## Run the MCP server
 
-Python 3.10 or newer is enough. There are no runtime dependencies.
+Python 3.10 or newer is enough. There are no runtime dependencies and nothing to install.
 
 ```bash
+git clone https://github.com/nurilzs/citegate-mcp.git
+cd citegate-mcp
 python3 -m citegate
 ```
+
+The server speaks MCP over stdio, so it is normally started by an MCP client rather than run interactively.
 
 Example MCP client configuration:
 
@@ -184,6 +190,23 @@ CiteGate MCP server
 - Journal evidence is not a legitimacy score.
 - Live source rate limits can produce `source_error` or unresolved cases.
 - Audit sessions are currently in memory. A hosted version should persist them.
+
+## Repository structure
+
+```text
+citegate/
+  core.py         Citation verification against Crossref, OpenAlex,
+                  Semantic Scholar, and DOAJ
+  audit.py        Audit sessions, gate state, and audit trail
+  mcp_server.py   MCP stdio server exposing the tools above
+  http_server.py  Web demo and JSON API
+web/              Web demo interface
+benchmark/        24 labelled cases, runner, and latest report
+tests/            Unit tests
+examples/         Example draft and MCP client configuration
+submission/       Hackathon cover, slides, and submission copy
+PLAIN-ENGLISH.md  Jargon-free explanation of the project
+```
 
 ## License
 
