@@ -1,0 +1,1 @@
+{"mcpServers":{"citegate":{"args":["-m","citegate"],"command":"python3","cwd":"/absolute/path/to/citegate-mcp"}}}
