@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CiteGate — No citation leaves unchecked</title>
+  <meta name="description" content="Audit references against Crossref, OpenAlex, and Semantic Scholar before a research draft is finished.">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Crimson+Pro:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+    :root{
+      color-scheme:light;
+      --paper:#f6f1e7;
+      --paper-2:#efe7d8;
+      --card:#fffdf8;
+      --ink:#14243d;
+      --ink-2:#1e3a5f;
+      --muted:#5b6b80;
+      --line:#d8cfbf;
+      --line-dark:#314a6b;
+      --gold:#b45309;
+      --gold-soft:#fff3df;
+      --green:#087f5b;
+      --green-soft:#e6f6ef;
+      --amber:#a16207;
+      --amber-soft:#fff6d8;
+      --red:#b42318;
+      --red-soft:#fff0ee;
+      --shadow:0 24px 60px rgba(20,36,61,.13);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      font-family:"Atkinson Hyperlegible",ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      background:
+        linear-gradient(rgba(20,36,61,.035) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(20,36,61,.035) 1px,transparent 1px),
+        radial-gradient(circle at 88% 0%,rgba(180,83,9,.14),transparent 30rem),
+        var(--paper);
+      background-size:34px 34px,34px 34px,auto,auto;
+      color:var(--ink);
+    }
+    .wrap{width:min(1180px,calc(100% - 40px));margin:0 auto}
+    nav{
+      display:flex;align-items:center;justify-content:space-between;gap:20px;
+      padding:22px 0;border-bottom:1px solid var(--line);
+    }
+    .brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:-.02em}
+    .brand-mark{
+      width:40px;height:40px;display:grid;place-items:center;border-radius:12px;
+      background:var(--ink);color:#fff;font-family:"Crimson Pro",Georgia,serif;font-size:25px;
+      box-shadow:0 10px 24px rgba(20,36,61,.22);
+    }
+    .brand small{display:block;color:var(--muted);font-weight:400;letter-spacing:0}
+    .nav-meta{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}
+    .source-chip{border:1px solid var(--line);background:rgba(255,253,248,.72);border-radius:999px;padding:7px 11px}
+    header{
+      display:grid;grid-template-columns:minmax(0,1.08fr) minmax(340px,.72fr);
+      gap:54px;align-items:center;padding:64px 0 52px;
+    }
+    .eyebrow{
+      display:inline-flex;align-items:center;gap:9px;color:var(--gold);
+      font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+    }
+    .eyebrow::before{content:"";width:28px;height:2px;background:var(--gold)}
+    h1{
+      margin:18px 0 20px;font-family:"Crimson Pro",Georgia,serif;
+      font-size:clamp(54px,7vw,88px);line-height:.92;letter-spacing:-.045em;font-weight:600;
+      text-wrap:balance;
+    }
+    h1 em{color:var(--gold);font-style:italic}
+    .lead{max-width:650px;margin:0;color:#42536a;font-size:20px;line-height:1.62}
+    .hero-points{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:30px}
+    .hero-point{border-top:2px solid var(--ink);padding-top:12px}
+    .hero-point b{display:block;margin-bottom:4px}
+    .hero-point span{color:var(--muted);font-size:14px;line-height:1.45}
+    .manuscript{
+      position:relative;background:var(--card);border:1px solid var(--line);border-radius:6px 22px 22px 6px;
+      padding:28px 28px 24px 38px;box-shadow:var(--shadow);transform:rotate(1.2deg);
+    }
+    .manuscript::before{
+      content:"";position:absolute;left:18px;top:0;bottom:0;width:1px;background:#e7b4a8;
+    }
+    .manuscript-label{color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase}
+    .manuscript h2{font-family:"Crimson Pro",Georgia,serif;font-size:31px;line-height:1.05;margin:10px 0 18px}
+    .audit-line{
+      display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;
+      padding:12px 0;border-top:1px solid #eadfcd;
+    }
+    .audit-icon{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px}
+    .audit-icon.ok{background:var(--green-soft);color:var(--green)}
+    .audit-icon.warn{background:var(--amber-soft);color:var(--amber)}
+    .audit-icon.bad{background:var(--red-soft);color:var(--red)}
+    .audit-line b{display:block;font-size:14px}.audit-line span{color:var(--muted);font-size:13px}
+    .stamp{
+      border:1.5px solid currentColor;border-radius:4px;padding:3px 7px;
+      font-family:"IBM Plex Mono",monospace;font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;transform:rotate(-2deg);
+    }
+    .stamp.ok{color:var(--green)}.stamp.warn{color:var(--amber)}.stamp.bad{color:var(--red)}
+    .gate-preview{
+      margin-top:18px;border-radius:14px;background:var(--ink);color:#fff;padding:15px 17px;
+      display:flex;justify-content:space-between;gap:14px;align-items:center;
+    }
+    .gate-preview b{display:block}.gate-preview span{color:#b9c7da;font-size:13px}
+    .gate-preview .lock{font-family:"IBM Plex Mono",monospace;color:#ffc857;font-size:12px;letter-spacing:.1em}
+    main{padding-bottom:58px}
+    .workspace{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(380px,.98fr);gap:20px;align-items:start}
+    section.panel{
+      border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,253,248,.96);
+      box-shadow:var(--shadow);padding:26px;
+    }
+    section.results-panel{background:var(--ink);border-color:var(--ink);color:#fff;position:sticky;top:20px}
+    .section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:20px}
+    .kicker{color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;margin-bottom:7px}
+    .results-panel .kicker{color:#ffc857}
+    h2{margin:0;font-family:"Crimson Pro",Georgia,serif;font-size:34px;line-height:1.05;letter-spacing:-.025em}
+    .section-head p{margin:8px 0 0;color:var(--muted);line-height:1.55}
+    .results-panel .section-head p{color:#b9c7da}
+    button{
+      min-height:44px;border:0;border-radius:999px;padding:11px 18px;
+      background:var(--ink);color:#fff;font:inherit;font-weight:700;cursor:pointer;
+      transition:transform .18s ease,background .18s ease,box-shadow .18s ease;
+    }
+    button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 22px rgba(20,36,61,.18)}
+    button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid rgba(180,83,9,.42);outline-offset:2px}
+    button.primary{background:var(--gold)}
+    button.secondary{background:#fff;color:var(--ink);border:1px solid var(--line)}
+    button.ghost{min-height:36px;background:transparent;color:var(--muted);border:1px solid var(--line);padding:7px 12px}
+    button.danger{background:#fff;color:var(--red);border:1px solid #f0b8b2}
+    button:disabled{opacity:.48;cursor:not-allowed}
+    .reference-form{
+      border:1px solid var(--line);border-radius:18px;background:#fff;padding:18px;margin-bottom:14px;
+      box-shadow:0 8px 24px rgba(20,36,61,.05);
+    }
+    .reference-form-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}
+    .reference-form-head strong{font-family:"Crimson Pro",Georgia,serif;font-size:22px}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+    label{display:grid;gap:7px;color:#34465f;font-size:13px;font-weight:700}
+    label.wide{grid-column:1/-1}
+    .optional{color:var(--muted);font-weight:400}
+    input,textarea{
+      width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:12px 13px;
+      background:#fff;color:var(--ink);font:inherit;font-weight:400;
+      transition:border-color .18s ease,box-shadow .18s ease;
+    }
+    input::placeholder,textarea::placeholder{color:#94a3b8}
+    input:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(180,83,9,.12);outline:none}
+    textarea{min-height:76px;resize:vertical;line-height:1.5}
+    details.optional-fields{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+    details.optional-fields summary{cursor:pointer;color:var(--ink-2);font-weight:700;font-size:14px}
+    .optional-grid{margin-top:14px}
+    .form-actions{
+      display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+      border-top:1px solid var(--line);padding-top:18px;margin-top:4px;
+    }
+    .hint{margin:13px 0 0;color:var(--muted);font-size:14px;line-height:1.55}
+    .error{
+      display:none;margin-top:14px;border:1px solid #f0b8b2;border-radius:14px;padding:13px 15px;
+      background:var(--red-soft);color:#7a271a;line-height:1.5;
+    }
+    .gate{
+      display:flex;gap:15px;align-items:flex-start;border:1px solid var(--line-dark);
+      border-radius:18px;padding:18px;background:#1b2f4d;margin-bottom:16px;
+    }
+    .gate-mark{
+      width:42px;height:42px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;
+      background:#ffc857;color:#3b2a05;font-weight:700;font-size:20px;
+    }
+    .gate.open .gate-mark{background:#58e6a9;color:#063b2a}
+    .gate.blocked .gate-mark{background:#ff8296;color:#4a0d16}
+    .gate strong{display:block;font-size:19px;line-height:1.3;margin-bottom:4px}
+    .meta{color:#b9c7da;font-size:14px;line-height:1.55}
+    .count-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+    .count-chip{border:1px solid var(--line-dark);border-radius:999px;padding:4px 9px;font-size:12px;color:#dbe7f5;background:rgba(255,255,255,.05)}
+    .count-chip.verified{color:#7df0bd}.count-chip.metadata_mismatch,.count-chip.ambiguous{color:#ffd166}
+    .count-chip.not_found,.count-chip.source_error,.count-chip.insufficient_data{color:#ffb3c0}
+    .empty{
+      border:1px dashed var(--line-dark);border-radius:18px;padding:34px 24px;text-align:center;
+      color:#b9c7da;line-height:1.6;background:rgba(255,255,255,.03);
+    }
+    .empty b{display:block;color:#fff;font-family:"Crimson Pro",Georgia,serif;font-size:25px;margin-bottom:6px}
+    .cards{display:grid;gap:14px}
+    .card{
+      position:relative;overflow:hidden;border:1px solid #dbe3ee;border-radius:18px;padding:19px;
+      background:#fff;color:var(--ink);box-shadow:0 14px 34px rgba(0,0,0,.18);
+    }
+    .card::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:#94a3b8}
+    .card.state-verified::before{background:var(--green)}
+    .card.state-metadata_mismatch::before,.card.state-ambiguous::before{background:#eab308}
+    .card.state-not_found::before,.card.state-source_error::before,.card.state-insufficient_data::before{background:var(--red)}
+    .card-top{display:flex;justify-content:space-between;align-items:center;gap:14px}
+    .pill{
+      display:inline-flex;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:700;
+      letter-spacing:.07em;text-transform:uppercase;background:#eef2f7;color:#475569;
+    }
+    .pill.verified{background:var(--green-soft);color:var(--green)}
+    .pill.metadata_mismatch,.pill.ambiguous{background:var(--amber-soft);color:var(--amber)}
+    .pill.not_found,.pill.source_error,.pill.insufficient_data{background:var(--red-soft);color:var(--red)}
+    .card-id{font-family:"IBM Plex Mono",monospace;color:#94a3b8;font-size:12px}
+    .card h3{margin:13px 0 8px;font-family:"Crimson Pro",Georgia,serif;font-size:25px;line-height:1.15}
+    .card .meta{color:var(--muted)}
+    code{font-family:"IBM Plex Mono",monospace;font-size:.92em;color:var(--ink-2);overflow-wrap:anywhere}
+    .explanation{margin-top:14px;border-radius:13px;padding:13px 14px;background:#f4f7fb;color:#34465f;line-height:1.58;font-size:14px}
+    .diff{margin-top:9px;padding-top:9px;border-top:1px solid #dbe3ee;overflow-wrap:anywhere}
+    .card-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
+    .candidates{display:grid;gap:10px;margin-top:14px}
+    .candidate{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fffaf0}
+    .candidate h4{margin:0 0 6px;font-family:"Crimson Pro",Georgia,serif;font-size:20px;line-height:1.2}
+    .candidate .meta{color:var(--muted)}
+    .below{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+    details.info{
+      border:1px solid var(--line);border-radius:18px;padding:18px;background:rgba(255,253,248,.92);
+    }
+    details.info summary{cursor:pointer;font-weight:700}
+    details.info p,details.info li{color:var(--muted);line-height:1.6}
+    ol.trail{padding-left:21px;overflow-wrap:anywhere}
+    .metrics{display:grid;gap:10px;margin-top:14px}
+    .metric{display:flex;align-items:baseline;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding-top:10px}
+    .metric b{font-family:"Crimson Pro",Georgia,serif;font-size:34px}
+    .metric span{color:var(--muted);font-size:13px;text-align:right}
+    footer{
+      display:flex;justify-content:space-between;gap:24px;border-top:1px solid var(--line);
+      padding:24px 0 42px;color:var(--muted);line-height:1.6;font-size:14px;
+    }
+    @media(max-width:980px){
+      header{grid-template-columns:1fr;gap:34px;padding-top:44px}
+      .workspace{grid-template-columns:1fr}
+      section.results-panel{position:static}
+      .below{grid-template-columns:1fr}
+    }
+    @media(max-width:680px){
+      .wrap{width:min(100% - 28px,1180px)}
+      .nav-meta .source-chip:not(a){display:none}
+      .hero-points{grid-template-columns:1fr}
+      .form-grid{grid-template-columns:1fr}
+      section.panel{padding:20px}
+      .section-head{display:grid}
+      .form-actions{display:grid}
+      .form-actions button{width:100%}
+      footer{display:grid}
+      h1{font-size:52px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      html{scroll-behavior:auto}
+      *,*::before,*::after{transition:none!important;animation:none!important}
+      .manuscript{transform:none}
+    }
+    .dock{margin-top:20px;scroll-margin-top:16px}
+    .tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 4px 12px}
+    .tabs button{white-space:nowrap;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+    .tabs button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+    .tabpanel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px;margin-bottom:24px;line-height:1.6;overflow-wrap:anywhere}
+    .tabpanel[hidden]{display:none}
+    .steps{padding-left:22px;display:grid;gap:22px}.steps li{min-width:0}
+    .code{position:relative;margin:8px 0}
+    pre{margin:0;padding:16px 90px 16px 16px;background:var(--ink);color:#eef3fb;border-radius:14px;overflow-x:auto;font:13px/1.6 "IBM Plex Mono",monospace}
+    .code button{position:absolute;top:8px;right:8px;min-height:32px;padding:4px 12px;background:#fff;color:var(--ink);font-size:13px}
+    dl{display:grid;grid-template-columns:max-content 1fr;gap:10px 24px}dt{font-weight:700}dd{margin:0;color:var(--muted)}
+    @media(max-width:600px){dl{grid-template-columns:1fr}.tabpanel{padding:18px}}
+    pre code{color:#eef3fb;font-size:inherit}
+    nav{flex-wrap:wrap}
+    .brand{gap:11px;text-decoration:none;color:var(--ink)}
+    .brand svg{width:46px;height:46px;flex:none}
+    .wordmark{font:700 30px/1 "Crimson Pro",Georgia,serif;letter-spacing:-.02em}
+    .wordmark i{font-style:normal;color:var(--gold)}
+    .wordmark sup{margin-left:6px;font:700 11px "IBM Plex Mono",monospace;letter-spacing:.04em;border:1px solid var(--ink);border-radius:4px;padding:2px 5px;vertical-align:top}
+    .brand small{font-size:13px;margin-top:3px}
+    .nav-meta{gap:18px}
+    .nav-meta .source-chip{border:0;background:none;padding:0}
+    .nav-cta{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 18px 6px 7px;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;text-decoration:none;border-bottom:3px solid var(--gold)}
+    .nav-cta b{font:500 13px "IBM Plex Mono",monospace;background:#fff;color:var(--ink);border-radius:7px;padding:6px 7px}
+    .nav-cta:hover{background:var(--ink-2)}
+    .nav-cta:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+    @media(max-width:680px){.nav-meta{display:flex}.nav-meta .source-chip:not(a){display:none}}
+    .nav-cta{gap:0;min-height:36px;padding:7px 14px;border:0;border-radius:999px;font-size:14px;white-space:nowrap}
+    header>*,.workspace>*,.below>*{min-width:0}
+    img,svg{max-width:100%}
+    input,textarea,.card,.candidate{overflow-wrap:anywhere}
+    @media(max-width:980px){header,.workspace{grid-template-columns:minmax(0,1fr)}}
+    @media(max-width:680px){
+      nav{gap:10px;padding:14px 0;flex-wrap:nowrap}
+      .brand small{display:none}
+      .wordmark{font-size:25px}
+      .nav-cta{min-height:34px;padding:6px 12px;font-size:13px}
+      header{padding:30px 0}
+      h1{font-size:clamp(40px,13vw,52px)}
+      .lead{font-size:17px}
+      .manuscript{transform:none;padding:20px 16px 18px 30px}
+      .manuscript::before{left:14px}
+      .audit-line{grid-template-columns:26px minmax(0,1fr)}
+      .audit-line .stamp{grid-column:2;justify-self:start}
+      .tabs{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
+      .tabs button{white-space:normal;padding:8px 10px;font-size:14px}
+      .steps{padding-left:18px}
+      pre{padding:52px 12px 12px;font-size:12px}
+    }
+    section.results-panel{background:var(--card);border-color:var(--line);color:var(--ink)}
+    .results-panel .kicker{color:var(--gold)}.results-panel .section-head p{color:var(--muted)}
+    .gate{display:block;border:0;border-radius:14px;padding:16px 18px;background:var(--ink);color:#fff}
+    .gate.open{background:var(--green)}.gate.blocked{background:var(--red)}
+    .gate .meta{color:#fff}.gate strong{font:600 25px/1.2 "Crimson Pro",Georgia,serif}
+    .gate-mark{display:none}
+    .gate small{display:block;margin-top:6px;font:11px "IBM Plex Mono",monospace;opacity:.85}
+    .results-panel .empty{color:var(--muted);border-color:var(--line)}.results-panel .empty b{color:var(--ink)}
+    .results-panel .cards{gap:0}
+    .results-panel .card{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:none;padding:16px 0;overflow:visible}
+    .card::before{display:none}
+    .card-top{justify-content:flex-start;gap:8px;font-size:13px;color:var(--muted)}
+    .pill{padding:3px 9px;letter-spacing:0;text-transform:none}
+    .card h3{font-size:20px;line-height:1.25;margin:8px 0 4px}
+    .card .meta{font-size:13px}
+    .why{margin-top:8px}.why summary{font-size:13px;color:var(--ink-2)}
+    .explanation{margin-top:8px;padding:2px 0 2px 12px;background:none;border-radius:0;border-left:3px solid var(--line)}
+    .card.state-metadata_mismatch .explanation,.card.state-ambiguous .explanation{border-color:#eab308}
+    .card.state-not_found .explanation,.card.state-source_error .explanation,.card.state-insufficient_data .explanation{border-color:var(--red)}
+    .optional-grid label .optional,label .optional{display:inline}
+    label:has(.optional){display:block}label:has(.optional) input,label:has(.optional) textarea{display:block;margin-top:7px}
+    /* scrollbar */
+    ::-webkit-scrollbar{width:12px;height:8px}
+    ::-webkit-scrollbar-track{background:var(--paper-2)}
+    ::-webkit-scrollbar-thumb{background:var(--ink-2);border:3px solid var(--paper-2);border-radius:99px}
+    ::-webkit-scrollbar-thumb:hover{background:var(--gold)}
+    @supports not selector(::-webkit-scrollbar){
+      html{scrollbar-color:var(--ink-2) var(--paper-2)}
+      .gate-body{scrollbar-width:thin;scrollbar-color:#b9ad96 transparent}
+    }
+    /* gate: calm */
+    section.results-panel{background:#e9edf4;border:1px solid var(--ink);color:var(--ink);padding:0;overflow:hidden;display:flex;flex-direction:column}
+    .results-panel .section-head{margin:0;padding:20px 26px;background:var(--ink);color:#fff;flex:none}
+    .results-panel .section-head p{color:#c5d2e6}.results-panel .kicker{color:#ffc857}
+    .gate-body{padding:16px 20px 20px;min-height:0;overflow-y:auto}
+    .gate,.gate.open,.gate.blocked{background:#fff;color:var(--ink);border:1px solid #cbd4e2;border-left:5px solid var(--ink-2)}
+    .gate.open{border-left-color:var(--green)}.gate.blocked{border-left-color:#9f2d24}
+    .gate .meta{color:var(--muted)}
+    .results-panel .cards{gap:10px}
+    .results-panel .card{background:#fff;border:1px solid #cbd4e2;border-left:5px solid var(--state,#64748b);border-radius:12px;padding:14px 16px;box-shadow:none}
+    .results-panel .state-verified{--state:var(--green)}
+    .results-panel .state-metadata_mismatch,.results-panel .state-ambiguous{--state:#b7791f}
+    .results-panel .state-not_found,.results-panel .state-source_error,.results-panel .state-insufficient_data{--state:#9f2d24}
+    .results-panel .card-top{justify-content:space-between}
+    .results-panel .card .pill{background:none;padding:0;color:var(--state);font-size:13px}
+    .results-panel .explanation{border-color:#cbd4e2}
+    button.danger{color:#9f2d24}
+    .state-verified .pill::before{content:"\2713\00a0\00a0"}
+    .state-metadata_mismatch .pill::before,.state-ambiguous .pill::before{content:"!\00a0\00a0"}
+    .state-not_found .pill::before,.state-source_error .pill::before,.state-insufficient_data .pill::before{content:"\2715\00a0\00a0"}
+    .results-panel .empty{background:#fff;border-color:#8495b0}
+    .gate-body::-webkit-scrollbar{width:10px}
+    .gate-body::-webkit-scrollbar-track{background:transparent}
+    .gate-body::-webkit-scrollbar-thumb{background:#8d9bb4;border:3px solid #e9edf4}
+    @media(min-width:981px){section.results-panel{max-height:calc(100vh - 40px)}}
+    #load-sample{white-space:nowrap}
+    .form-foot{position:sticky;bottom:0;z-index:5;margin:0 -26px -26px;padding:0 26px 14px;background:var(--card);border-radius:0 0 var(--radius) var(--radius);box-shadow:0 -10px 18px -12px rgba(20,36,61,.25)}
+    .form-foot .form-actions{margin:0;padding-top:14px}
+    .form-foot .hint{margin-top:10px;font-size:13px}
+    @media(max-width:680px){
+      .results-panel .section-head{padding:18px 20px}.gate-body{padding:14px}
+      .form-foot{margin:0 -20px -20px;padding:0 14px 12px}
+      .form-foot .form-actions{display:flex;flex-wrap:nowrap;padding-top:12px}
+      .form-foot .form-actions button{width:auto;flex:1;padding:8px;font-size:13px}
+      .form-foot .hint{display:none}
+    }
+    /* review fixes */
+    .results-panel .section-head{border-radius:calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0 0}
+    .code{display:flex;align-items:flex-start;background:var(--ink);border-radius:14px}
+    .code pre{flex:1;min-width:0;padding:14px 16px;background:none;border-radius:0}
+    .code button{position:static;flex:none;margin:8px 8px 0 0}
+    /* no side stripes */
+    .gate,.gate.open,.gate.blocked{border:1px solid #cbd4e2}
+    .gate.open{background:var(--green-soft);border-color:#a9d9c6}.gate.open strong{color:var(--green)}
+    .gate.blocked{background:#f8ebe8;border-color:#e2bdb7}.gate.blocked strong{color:#8a281f}
+    .results-panel .card{border:1px solid #cbd4e2}
+    .results-panel .explanation{border:0;padding-left:0}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <nav aria-label="CiteGate">
+    <a class="brand" href="#">
+      <div><span class="wordmark">Cite<i>Gate</i><sup>MCP</sup></span><small>No citation leaves unchecked</small></div>
+    </a>
+    <div class="nav-meta">
+            <span class="source-chip">Crossref</span>
+      <span class="source-chip">OpenAlex</span>
+      <span class="source-chip">Semantic Scholar</span>
+      <a class="nav-cta" href="#connect">Connect your agent</a>
+    </div>
+  </nav>
+
+  <header>
+    <div>
+      <div class="eyebrow">For AI research agents</div>
+      <h1>No citation leaves <em>unchecked.</em></h1>
+      <p class="lead">CiteGate audits every reference before a draft can finish. Damaged metadata must be corrected. Unresolved work must be replaced and checked again.</p>
+      <div class="hero-points">
+        <div class="hero-point"><b>Evidence, not vibes</b><span>Decisions come from scholarly databases.</span></div>
+        <div class="hero-point"><b>A gate, not advice</b><span>Blockers keep the draft from finishing.</span></div>
+        <div class="hero-point"><b>Every decision recorded</b><span>Corrections and replacements leave a trail.</span></div>
+      </div>
+    </div>
+
+    <aside class="manuscript" aria-label="Example citation audit">
+      <div class="manuscript-label">Draft audit · Example</div>
+      <h2>Can AI research agents cite safely?</h2>
+      <div class="audit-line">
+        <div class="audit-icon ok" aria-hidden="true">✓</div>
+        <div><b>Walters &amp; Wilder, 2023</b><span>Metadata matches the record</span></div>
+        <div class="stamp ok">Verified</div>
+      </div>
+      <div class="audit-line">
+        <div class="audit-icon warn" aria-hidden="true">!</div>
+        <div><b>Linardon et al.</b><span>Title and year need correction</span></div>
+        <div class="stamp warn">Mismatch</div>
+      </div>
+      <div class="audit-line">
+        <div class="audit-icon bad" aria-hidden="true">×</div>
+        <div><b>Unresolved reference</b><span>No matching indexed record</span></div>
+        <div class="stamp bad">Blocked</div>
+      </div>
+      <div class="gate-preview">
+        <div><b>Citation gate</b><span>2 blockers must be resolved</span></div>
+        <div class="lock">BLOCKED</div>
+      </div>
+    </aside>
+  </header>
+
+  <main>
+    <div class="workspace">
+      <section class="panel" aria-labelledby="add-title">
+        <div class="section-head">
+          <div>
+            <div class="kicker">Step 1 · References</div>
+            <h2 id="add-title">What should CiteGate check?</h2>
+            <p>Enter your own references, or load the sample draft to see a blocked audit become ready.</p>
+          </div>
+          <button id="load-sample" class="secondary" type="button">Load sample</button>
+        </div>
+
+        <div id="forms"></div>
+
+        <div class="form-foot">
+        <div class="form-actions">
+          <button id="add-reference" class="secondary" type="button">+ Add reference</button>
+          <button id="run-audit" class="primary" type="button">Check references →</button>
+        </div>
+        <p class="hint">A DOI or title is enough to start. Authors, year, journal, and claim make mismatch detection stronger.</p>
+        <div id="form-error" class="error" role="alert"></div>
+        </div>
+      </section>
+
+      <section class="panel results-panel" aria-labelledby="result-title">
+        <div class="section-head">
+          <div>
+            <div class="kicker">Step 2 · Gate</div>
+            <h2 id="result-title">Audit result</h2>
+            <p>Resolve every blocker. Replacements are never trusted until CiteGate checks them again.</p>
+          </div>
+        </div>
+        <div class="gate-body">
+        <div id="gate" class="gate">
+          <div class="gate-mark" aria-hidden="true">•</div>
+          <div>
+            <strong>Gate waiting</strong>
+            <div class="meta">Add a reference, then choose “Check references”.</div>
+          </div>
+        </div>
+        <div id="results" class="empty"><b>Nothing checked yet</b>Your audit cards will appear here with evidence and the next action for each reference.</div>
+        </div>
+      </section>
+    </div>
+
+    <section class="dock" id="connect" aria-label="Setup and reference">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="t1" aria-controls="p1" aria-selected="true">Connect your agent</button>
+        <button type="button" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Audit trail</button>
+        <button type="button" role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">Status guide</button>
+        <button type="button" role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1">Benchmark</button>
+      </div>
+      <div class="tabpanel" role="tabpanel" id="p1" aria-labelledby="t1">
+        <p>You need Python 3.10 or newer. There are no runtime dependencies to install.</p>
+        <ol class="steps">
+          <li><b>Get the code</b><div class="code"><pre><code>git clone https://github.com/nurilzs/citegate-mcp.git
+cd citegate-mcp</code></pre><button type="button" data-copy>Copy</button></div></li>
+          <li><b>Add the server to your client.</b> Replace <code>/absolute/path/to</code> with your own folder.
+            <p>Claude Code:</p><div class="code"><pre><code>claude mcp add citegate -e PYTHONPATH=/absolute/path/to/citegate-mcp -- python3 -m citegate</code></pre><button type="button" data-copy>Copy</button></div>
+            <p>Other MCP clients (JSON config):</p><div class="code"><pre><code>{
+  "mcpServers": {
+    "citegate": {
+      "command": "python3",
+      "args": ["-m", "citegate"],
+      "cwd": "/absolute/path/to/citegate-mcp"
+    }
+  }
+}</code></pre><button type="button" data-copy>Copy</button></div>
+            <p>If your client ignores <code>cwd</code>, set <code>PYTHONPATH</code> to the same folder under <code>env</code>.</p></li>
+          <li><b>Ask your agent to use the gate</b><div class="code"><pre><code>Start a CiteGate citation audit for this draft. Do not finish until the gate is open. Ask me about ambiguous references.</code></pre><button type="button" data-copy>Copy</button></div></li>
+        </ol>
+      </div>
+      <div class="tabpanel" role="tabpanel" id="p2" aria-labelledby="t2" hidden>
+        <p>Every check, correction, replacement, and removal is recorded.</p>
+        <ol id="trail"><li>No audit session yet.</li></ol>
+      </div>
+      <div class="tabpanel" role="tabpanel" id="p3" aria-labelledby="t3" hidden>
+        <dl>
+          <dt>Verified</dt><dd>The work exists and the supplied metadata match.</dd>
+          <dt>Metadata mismatch</dt><dd>The work exists, but details differ or the DOI points elsewhere.</dd>
+          <dt>Not found</dt><dd>No similar indexed record. This is not proof of fabrication.</dd>
+          <dt>Ambiguous</dt><dd>Candidates are too close, or the title is too generic.</dd>
+          <dt>Insufficient data</dt><dd>Neither a DOI nor a title was supplied.</dd>
+          <dt>Source error</dt><dd>The databases could not be checked reliably.</dd>
+        </dl>
+      </div>
+      <div class="tabpanel" role="tabpanel" id="p4" aria-labelledby="t4" hidden>
+        <p>A small hackathon test set that measures CiteGate. It is not a field-wide accuracy claim.</p>
+        <div id="benchmark" class="metrics">
+          <div class="metric"><b>—</b><span>test cases</span></div>
+          <div class="metric"><b>—</b><span>exact status accuracy</span></div>
+          <div class="metric"><b>—</b><span>fabricated passed</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div><b>CiteGate MCP</b><br>Crossref, OpenAlex, and Semantic Scholar provide the evidence.</div>
+    <div>CiteGate provides the gate, correction flow,<br>replacement recheck, and audit trail.</div>
+  </footer>
+</div>
+<script>
+
+let sessionId=null;
+let referenceCounter=0;
+const $=id=>document.getElementById(id);
+function esc(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+async function post(path,body={}){
+  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Request failed');
+  return data;
+}
+function renumberForms(){
+  document.querySelectorAll('[data-reference-form]').forEach((form,index)=>{
+    form.querySelector('.reference-form-head strong').textContent=`Reference ${index+1}`;
+  });
+}
+function addReferenceForm(reference={},claim=''){
+  referenceCounter+=1;
+  const wrapper=document.createElement('div');
+  wrapper.className='reference-form';
+  wrapper.dataset.referenceForm='true';
+  wrapper.innerHTML=`
+    <div class="reference-form-head"><strong>Reference ${referenceCounter}</strong><button class="ghost remove-form" type="button">Remove</button></div>
+    <div class="form-grid">
+      <label class="wide">Paper title<input name="title" value="${esc(reference.title||'')}" placeholder="Fabrication and errors in the bibliographic citations generated by ChatGPT"></label>
+      <label class="wide">DOI <span class="optional">recommended</span><input name="doi" value="${esc(reference.doi||'')}" placeholder="10.1038/s41598-023-41032-5"></label>
+    </div>
+    <details class="optional-fields" ${(reference.authors?.length||reference.year||reference.venue||claim||reference.claim)?'open':''}>
+      <summary>Add authors, year, journal, or claim</summary>
+      <div class="form-grid optional-grid">
+        <label>Authors<input name="authors" value="${esc((reference.authors||[]).join(', '))}" placeholder="William H. Walters, Esther Isabelle Wilder"></label>
+        <label>Year<input name="year" inputmode="numeric" value="${esc(reference.year||'')}" placeholder="2023"></label>
+        <label class="wide">Journal or venue<input name="venue" value="${esc(reference.venue||'')}" placeholder="Scientific Reports"></label>
+        <label class="wide">Claim this reference supports <span class="optional">optional</span><textarea name="claim" placeholder="ChatGPT-generated literature reviews can contain fabricated citations.">${esc(claim||reference.claim||'')}</textarea></label>
+      </div>
+    </details>`;
+  wrapper.querySelector('.remove-form').onclick=()=>{
+    if(document.querySelectorAll('[data-reference-form]').length===1){
+      wrapper.querySelectorAll('input,textarea').forEach(field=>field.value='');
+      return;
+    }
+    wrapper.remove();renumberForms();
+  };
+  $('forms').appendChild(wrapper);renumberForms();
+}
+function readForms(){
+  const references=[];const claims=[];
+  document.querySelectorAll('[data-reference-form]').forEach((form,index)=>{
+    const value=name=>form.querySelector(`[name="${name}"]`).value.trim();
+    const title=value('title');const doi=value('doi');
+    if(!title&&!doi)return;
+    const id=`r${index+1}`;const year=Number.parseInt(value('year'),10);
+    references.push({id,title:title||null,doi:doi||null,authors:value('authors')?value('authors').split(',').map(name=>name.trim()).filter(Boolean):[],year:Number.isFinite(year)?year:null,venue:value('venue')||null});
+    if(value('claim'))claims.push({id:`c${index+1}`,text:value('claim'),reference_id:id});
+  });
+  return{title:'Web demo draft',references,claims};
+}
+function showError(message){
+  const box=$('form-error');box.textContent=message;box.style.display=message?'block':'none';
+}
+function statusExplanation(state){
+  return{
+    verified:'This reference passed. The paper was found and the supplied metadata matches.',
+    metadata_mismatch:'A paper was found, but some details differ. Review the differences, then apply the evidence-backed correction.',
+    not_found:'No sufficiently similar indexed record was found. This does not prove fabrication. Search for a real replacement or remove the reference.',
+    ambiguous:'More than one candidate is too close to choose safely. Add a DOI or more exact metadata, then check again.',
+    insufficient_data:'CiteGate needs at least a DOI or a title.',
+    source_error:'A scholarly database could not be checked reliably. Try again before deciding.'
+  }[state]||'This reference still needs attention.';
+}
+function render(snapshot){
+  sessionId=snapshot.session_id;
+  const gate=$('gate');
+  gate.className='gate '+(snapshot.ready?'open':'blocked');
+  const counts=Object.entries(snapshot.summary||{}).map(([state,count])=>`<span class="count-chip ${esc(state)}">${count} ${esc(state.replaceAll('_',' '))}</span>`).join('');
+  gate.innerHTML=`<strong>${snapshot.ready?'Gate open. Draft may finish.':'Gate blocked. Draft cannot finish yet.'}</strong><div class="meta">${snapshot.ready?`All ${snapshot.references.length} references cleared`:`${snapshot.blockers.length} of ${snapshot.references.length} references need action`}</div><small>Audit digest ${esc(snapshot.audit_digest.slice(0,16))}</small>`;
+  $('results').className='cards';
+  $('results').innerHTML=snapshot.references.map(ref=>{
+    const verification=ref.verification||{};
+    const differences=(verification.different_fields||[]).map(diff=>`<div class="diff"><b>${esc(diff.field)}:</b> supplied ${esc(JSON.stringify(diff.claimed))} → found ${esc(JSON.stringify(diff.found))}</div>`).join('');
+    const claimSupport=verification.claim_support?`<div class="diff"><b>Claim support:</b> ${esc(verification.claim_support.status.replaceAll('_',' '))} (${esc(verification.claim_support.score)})<br>${esc(verification.claim_support.explanation)}</div>`:'';
+    const actions=[];
+    if(ref.state==='metadata_mismatch')actions.push(`<button type="button" data-action="correct" data-reference="${esc(ref.id)}">Apply correction and recheck</button>`);
+    if(ref.state==='not_found'||ref.state==='ambiguous')actions.push(`<button class="secondary" type="button" data-action="candidates" data-reference="${esc(ref.id)}">Find replacement candidates</button>`);
+    if(ref.state!=='verified')actions.push(`<button class="danger" type="button" data-action="remove" data-reference="${esc(ref.id)}">Remove reference</button>`);
+    const label=ref.state.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
+    const meta=[(ref.authors||[]).join(', '),ref.year,ref.venue].filter(Boolean).map(esc).join(', ');
+    return`<article class="card state-${esc(ref.state)}" data-card="${esc(ref.id)}">
+      <div class="card-top"><span class="pill ${esc(ref.state)}">${esc(label)}</span><span>${esc(ref.id)}</span></div>
+      <h3>${esc(ref.title||'Untitled reference')}</h3>
+      <div class="meta">${meta}<br>DOI: <code>${esc(ref.doi||'not supplied')}</code></div>
+      <details class="why" ${ref.state==='verified'?'':'open'}><summary>Evidence</summary>
+      <div class="explanation">${esc(statusExplanation(ref.state))}${differences}${claimSupport}</div></details>
+      ${actions.length?`<div class="card-actions">${actions.join('')}</div>`:''}
+      <div class="candidates" id="candidates-${esc(ref.id)}"></div>
+    </article>`;
+  }).join('')||'<div class="empty">All references were removed. Add a reference and run the audit again.</div>';
+  $('trail').innerHTML=snapshot.audit_trail.map(event=>`<li><b>${esc(event.type)}</b> — ${esc(JSON.stringify(event.detail))}</li>`).join('');
+  document.querySelectorAll('[data-action]').forEach(button=>{button.onclick=()=>handleCardAction(button);});
+}
+async function withBusy(button,label,action){
+  const old=button.textContent;button.disabled=true;button.textContent=label;showError('');
+  try{await action();}catch(error){showError(error.message);}
+  finally{button.disabled=false;button.textContent=old;}
+}
+async function handleCardAction(button){
+  const referenceId=button.dataset.reference;
+  if(button.dataset.action==='correct'){
+    await withBusy(button,'Correcting and rechecking…',async()=>{
+      render(await post('/api/audit/correct',{session_id:sessionId,reference_id:referenceId}));
+    });
+  }
+  if(button.dataset.action==='remove'){
+    await withBusy(button,'Removing…',async()=>{
+      render(await post('/api/audit/remove',{session_id:sessionId,reference_id:referenceId,reason:'Removed by the author in the web demo.'}));
+    });
+  }
+  if(button.dataset.action==='candidates'){
+    await withBusy(button,'Searching scholarly databases…',async()=>{
+      const card=document.querySelector(`[data-card="${referenceId}"]`);
+      const title=card.querySelector('h3').textContent;
+      const result=await post('/api/candidates',{query:title,rows:5});
+      const candidates=result.candidates||result.results||[];
+      const box=$(`candidates-${referenceId}`);
+      if(!candidates.length){
+        box.innerHTML='<div class="candidate">No replacement candidates were found. Try editing the title above and checking again, or remove this reference.</div>';
+        return;
+      }
+      box.innerHTML=candidates.map((candidate,index)=>`
+        <div class="candidate">
+          <h4>${esc(candidate.title||'Untitled candidate')}</h4>
+          <div class="meta">${esc((candidate.authors||[]).join(', '))} · ${esc(candidate.year||'')} · ${esc(candidate.venue||'')}<br>DOI: <code>${esc(candidate.doi||'not supplied')}</code></div>
+          <div class="card-actions"><button class="secondary" type="button" data-replace="${index}">Use this replacement and recheck</button></div>
+        </div>`).join('');
+      box.querySelectorAll('[data-replace]').forEach(replaceButton=>{
+        replaceButton.onclick=()=>withBusy(replaceButton,'Replacing and rechecking…',async()=>{
+          const candidate=candidates[Number(replaceButton.dataset.replace)];
+          render(await post('/api/audit/replace',{session_id:sessionId,reference_id:referenceId,replacement:candidate,reason:'Replacement selected in the web demo and rechecked by CiteGate.'}));
+        });
+      });
+    });
+  }
+}
+$('add-reference').onclick=()=>addReferenceForm();
+$('load-sample').onclick=()=>withBusy($('load-sample'),'Loading sample…',async()=>{
+  const draft=await fetch('/api/demo-draft').then(response=>response.json());
+  $('forms').innerHTML='';referenceCounter=0;
+  draft.references.forEach(reference=>{
+    const claim=(draft.claims||[]).find(item=>item.reference_id===reference.id);
+    addReferenceForm(reference,claim?claim.text:'');
+  });
+  showError('');
+  $('gate').className='gate';
+  $('gate').innerHTML='<div class="gate-mark" aria-hidden="true">•</div><div><strong>Sample loaded</strong><div class="meta">Choose “Check references” to run the audit.</div></div>';
+  $('results').className='empty';
+  $('results').textContent='The sample is ready. It has not been checked yet.';
+});
+$('run-audit').onclick=()=>withBusy($('run-audit'),'Checking scholarly databases…',async()=>{
+  const draft=readForms();
+  if(!draft.references.length)throw new Error('Enter at least one DOI or paper title before checking.');
+  const started=await post('/api/audit/start',draft);
+  render(await post('/api/audit/check',{session_id:started.session_id}));
+  $('result-title').scrollIntoView({behavior:'smooth',block:'start'});
+});
+addReferenceForm();
+fetch('/api/benchmark').then(response=>response.ok?response.json():null).then(report=>{
+  if(!report)return;
+  $('benchmark').innerHTML=`<div class="metric"><b>${report.total}</b><span>test cases</span></div><div class="metric"><b>${Math.round(report.exact_status_accuracy*100)}%</b><span>exact status accuracy</span></div><div class="metric"><b>${report.fabricated_passed_as_verified}</b><span>fabricated passed</span></div>`;
+}).catch(()=>{});
+
+
+const tabs=[...document.querySelectorAll('[role=tab]')];
+function selectTab(tab){tabs.forEach(t=>{const on=t===tab;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;$(t.getAttribute('aria-controls')).hidden=!on;});}
+tabs.forEach((tab,i)=>{tab.onclick=()=>selectTab(tab);tab.onkeydown=e=>{const step={ArrowRight:1,ArrowLeft:-1}[e.key];if(!step)return;const next=tabs[(i+step+tabs.length)%tabs.length];selectTab(next);next.focus();};});
+document.querySelectorAll('a[href="#connect"]').forEach(a=>a.addEventListener('click',()=>selectTab(tabs[0])));
+document.querySelectorAll('[data-copy]').forEach(button=>{button.onclick=async()=>{const code=button.parentElement.querySelector('code');try{await navigator.clipboard.writeText(code.textContent);button.textContent='Copied';}catch{getSelection().selectAllChildren(code);button.textContent='Selected';}setTimeout(()=>button.textContent='Copy',1600);};});
+</script>
+</body>
+</html>
