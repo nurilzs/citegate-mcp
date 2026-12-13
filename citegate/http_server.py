@@ -13,12 +13,14 @@ from urllib.parse import urlparse
 
 from .audit import AuditGate
 from .core import CitationVerifier
+from .mcp_server import CiteGateMCP
 
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
 VERIFIER = CitationVerifier()
 GATE = AuditGate(VERIFIER)
+MCP = CiteGateMCP(verifier=VERIFIER, gate=GATE)
 
 
 DEMO_DRAFT = {
@@ -99,6 +101,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
+        if parsed.path in {"/mcp", "/mcp/"}:
+            self.send_json(
+                {
+                    "service": "CiteGate MCP",
+                    "version": "0.1.0",
+                    "transport": "http-json-rpc",
+                    "endpoint": "/mcp",
+                    "methods": ["initialize", "ping", "tools/list", "tools/call"],
+                    "tools": list(MCP.tools.keys()),
+                }
+            )
+            return
         if parsed.path == "/api/health":
             self.send_json({"status": "ok", "service": "CiteGate", "version": "0.1.0"})
             return
@@ -129,8 +143,53 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _handle_mcp_post(self) -> None:
+        length = int(self.headers.get("Content-Length") or 0)
+        if not length:
+            self.send_json(
+                {
+                    "jsonrpc": "2.0",
+                    "id": None,
+                    "error": {"code": -32600, "message": "Invalid Request: empty body"},
+                },
+                status=400,
+            )
+            return
+        try:
+            message = json.loads(self.rfile.read(length).decode("utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            self.send_json(
+                {
+                    "jsonrpc": "2.0",
+                    "id": None,
+                    "error": {"code": -32700, "message": str(exc)},
+                },
+                status=400,
+            )
+            return
+        if not isinstance(message, dict) or not message:
+            self.send_json(
+                {
+                    "jsonrpc": "2.0",
+                    "id": None,
+                    "error": {"code": -32600, "message": "Invalid Request"},
+                },
+                status=400,
+            )
+            return
+        response = MCP.handle(message)
+        if response is None:
+            self.send_response(202)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        self.send_json(response)
+
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
+        if parsed.path in {"/mcp", "/mcp/"}:
+            self._handle_mcp_post()
+            return
         try:
             args = self.read_json()
             routes = {

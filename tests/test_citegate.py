@@ -1,6 +1,9 @@
+import io
 import json
 import unittest
 
+import api.index as vercel_entrypoint
+import citegate.http_server as http_server
 from citegate.audit import AuditGate
 from citegate.core import CitationVerifier, WorkRecord
 from citegate.mcp_server import CiteGateMCP
@@ -140,6 +143,150 @@ class CiteGateTests(unittest.TestCase):
         )
         payload = json.loads(call["result"]["content"][0]["text"])
         self.assertEqual(payload["status"], "verified")
+
+
+class _MemorySocket:
+    def __init__(self, raw_request: bytes):
+        self._rfile = io.BytesIO(raw_request)
+        self._wfile = io.BytesIO()
+
+    def makefile(self, mode: str, *args, **kwargs):
+        return self._rfile if "r" in mode else self._wfile
+
+    def sendall(self, data: bytes) -> None:
+        self._wfile.write(data)
+
+    def close(self) -> None:
+        pass
+
+
+class _QuietHandler(vercel_entrypoint.handler):
+    def log_message(self, format, *args):
+        pass
+
+
+class RemoteMCPHttpTests(unittest.TestCase):
+    def setUp(self):
+        self.verifier = CitationVerifier(FakeClient())
+        self.gate = AuditGate(self.verifier)
+        self.mcp = CiteGateMCP(verifier=self.verifier, gate=self.gate)
+        self.orig_verifier = http_server.VERIFIER
+        self.orig_gate = http_server.GATE
+        self.orig_mcp = http_server.MCP
+        http_server.VERIFIER = self.verifier
+        http_server.GATE = self.gate
+        http_server.MCP = self.mcp
+
+    def tearDown(self):
+        http_server.VERIFIER = self.orig_verifier
+        http_server.GATE = self.orig_gate
+        http_server.MCP = self.orig_mcp
+
+    def _request(self, method, path, payload=None):
+        body = b"" if payload is None else json.dumps(payload).encode("utf-8")
+        headers = [
+            f"{method} {path} HTTP/1.1",
+            "Host: 127.0.0.1",
+            "Connection: close",
+        ]
+        if payload is not None:
+            headers.append("Content-Type: application/json")
+            headers.append(f"Content-Length: {len(body)}")
+        raw_req = ("\r\n".join(headers) + "\r\n\r\n").encode("ascii") + body
+        sock = _MemorySocket(raw_req)
+        _QuietHandler(sock, ("127.0.0.1", 12345), None)
+        raw_resp = sock._wfile.getvalue()
+        head, _, resp_body = raw_resp.partition(b"\r\n\r\n")
+        status_line = head.split(b"\r\n", 1)[0].decode("ascii")
+        status = int(status_line.split()[1])
+        return status, resp_body
+
+    def test_get_mcp_info_and_health(self):
+        status, raw = self._request("GET", "/mcp")
+        self.assertEqual(status, 200)
+        info = json.loads(raw.decode("utf-8"))
+        self.assertEqual(info["service"], "CiteGate MCP")
+        self.assertEqual(info["endpoint"], "/mcp")
+        self.assertEqual(len(info["tools"]), 12)
+        self.assertIn("tools/list", info["methods"])
+
+        health_status, health_raw = self._request("GET", "/api/health")
+        self.assertEqual(health_status, 200)
+        self.assertEqual(json.loads(health_raw.decode("utf-8"))["status"], "ok")
+
+    def test_post_mcp_lifecycle_and_shared_gate(self):
+        status, raw = self._request(
+            "POST",
+            "/mcp",
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(raw)["result"]["serverInfo"]["name"], "CiteGate MCP")
+
+        status, raw = self._request(
+            "POST",
+            "/mcp",
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        )
+        self.assertEqual(status, 202)
+        self.assertEqual(raw, b"")
+
+        status, raw = self._request(
+            "POST",
+            "/mcp",
+            {"jsonrpc": "2.0", "id": 2, "method": "ping", "params": {}},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(raw)["result"], {})
+
+        status, raw = self._request(
+            "POST",
+            "/mcp",
+            {"jsonrpc": "2.0", "id": 3, "method": "tools/list", "params": {}},
+        )
+        self.assertEqual(status, 200)
+        tools = json.loads(raw)["result"]["tools"]
+        self.assertEqual(len(tools), 12)
+
+        status, raw = self._request(
+            "POST",
+            "/mcp",
+            {
+                "jsonrpc": "2.0",
+                "id": 4,
+                "method": "tools/call",
+                "params": {"name": "verify_reference", "arguments": {}},
+            },
+        )
+        self.assertEqual(status, 200)
+        call_result = json.loads(raw)["result"]
+        self.assertFalse(call_result["isError"])
+        self.assertEqual(call_result["structuredContent"]["status"], "insufficient_data")
+
+        status, raw = self._request(
+            "POST",
+            "/mcp",
+            {
+                "jsonrpc": "2.0",
+                "id": 5,
+                "method": "tools/call",
+                "params": {
+                    "name": "start_citation_audit",
+                    "arguments": {"references": [{"id": "r1", "doi": REAL.doi, "title": REAL.title}]},
+                },
+            },
+        )
+        self.assertEqual(status, 200)
+        session_id = json.loads(raw)["result"]["structuredContent"]["session_id"]
+
+        api_status, api_raw = self._request("POST", "/api/audit/get", {"session_id": session_id})
+        self.assertEqual(api_status, 200)
+        self.assertEqual(json.loads(api_raw)["session_id"], session_id)
+
+    def test_vercel_rewrite_query_path(self):
+        status, raw = self._request("GET", "/api/index.py?__path=/mcp")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(raw)["endpoint"], "/mcp")
 
 
 if __name__ == "__main__":

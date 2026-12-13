@@ -74,14 +74,44 @@ This is a conservative evidence layer, not semantic proof.
 
 Journal checking returns evidence such as ISSN, DOAJ listing, publisher, peer-review process, license, and APC information. It deliberately returns `verdict: evidence_only`. One database cannot prove that a journal is legitimate or predatory.
 
-## Run the MCP server
+## Remote MCP endpoint
+
+Hosted HTTP JSON-RPC endpoint:
+
+```text
+https://citegate-mcp.vercel.app/mcp
+```
+
+Example remote MCP client configuration (format may vary depending on your MCP client):
+
+```json
+{
+  "mcpServers": {
+    "citegate": {
+      "url": "https://citegate-mcp.vercel.app/mcp"
+    }
+  }
+}
+```
+
+Example `curl` request for `tools/list`:
+
+```bash
+curl -X POST https://citegate-mcp.vercel.app/mcp \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+```
+
+> Note: Audit sessions are currently stored in memory on the active server instance and are not guaranteed to persist across serverless instances.
+
+## Run the MCP server locally (stdio)
 
 Python 3.10 or newer is enough. There are no runtime dependencies and nothing to install.
 
 ```bash
 git clone https://github.com/nurilzs/citegate-mcp.git
 cd citegate-mcp
-python3 -m citegate
+python -m citegate
 ```
 
 The server speaks MCP over stdio, so it is normally started by an MCP client rather than run interactively.

@@ -290,8 +290,8 @@
       .manuscript::before{left:14px}
       .audit-line{grid-template-columns:26px minmax(0,1fr)}
       .audit-line .stamp{grid-column:2;justify-self:start}
-      .tabs{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
-      .tabs button{white-space:normal;padding:8px 10px;font-size:14px}
+      .tabs{display:flex;flex-wrap:wrap;overflow:visible}
+      .tabs button{white-space:normal;padding:8px 12px;font-size:14px}
       .steps{padding-left:18px}
       pre{padding:52px 12px 12px;font-size:12px}
     }
@@ -372,6 +372,52 @@
     .gate.blocked{background:#f8ebe8;border-color:#e2bdb7}.gate.blocked strong{color:#8a281f}
     .results-panel .card{border:1px solid #cbd4e2}
     .results-panel .explanation{border:0;padding-left:0}
+    /* remote MCP agent section */
+    .agent-section{margin-top:24px;scroll-margin-top:16px}
+    .agent-section .section-head{margin-bottom:18px}
+    .endpoint-bar{
+      display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;
+      padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--paper);
+      margin-bottom:18px;
+    }
+    .endpoint-meta{min-width:0;flex:1 1 280px}
+    .endpoint-label{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
+    .endpoint-url{
+      display:block;font-family:"IBM Plex Mono",monospace;font-size:15px;font-weight:500;
+      color:var(--ink);overflow-wrap:anywhere;
+    }
+    .endpoint-note{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+    .agent-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+    .agent-examples{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+    .agent-card{
+      min-width:0;border:1px solid var(--line);border-radius:16px;padding:18px;background:#fff;
+    }
+    .agent-card h3{
+      margin:0 0 10px;font-family:"Crimson Pro",Georgia,serif;font-size:23px;line-height:1.15;color:var(--ink);
+    }
+    .agent-card p{margin:0 0 10px;color:var(--muted);font-size:14px;line-height:1.55}
+    .agent-card p+h3,.agent-card .code+h3{margin-top:18px}
+    .agent-note{margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+    .agent-flow{margin:0;padding-left:20px;display:grid;gap:7px;color:#34465f;font-size:14px;line-height:1.5}
+    .tool-groups{display:grid;gap:12px;margin-top:10px}
+    .tool-group{border-top:1px solid var(--line);padding-top:10px}
+    .tool-group-title{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-bottom:8px}
+    .tool-chips{display:flex;flex-wrap:wrap;gap:6px}
+    .tool-chip{
+      display:inline-block;padding:4px 9px;border:1px solid var(--line);border-radius:999px;
+      background:var(--paper);font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink-2);
+    }
+    .code{max-width:100%;overflow:hidden}
+    .code pre{max-width:100%;overflow-x:auto}
+    .code pre code{overflow-wrap:normal;word-break:normal;white-space:pre}
+    @media(max-width:900px){
+      .agent-grid,.agent-examples{grid-template-columns:minmax(0,1fr)}
+    }
+    @media(max-width:680px){
+      .endpoint-bar{padding:14px}
+      .endpoint-bar button{width:100%}
+      .agent-card{padding:15px}
+    }
   </style>
 </head>
 <body>
@@ -470,34 +516,118 @@
       </section>
     </div>
 
-    <section class="dock" id="connect" aria-label="Setup and reference">
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" id="t1" aria-controls="p1" aria-selected="true">Connect your agent</button>
-        <button type="button" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Audit trail</button>
-        <button type="button" role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">Status guide</button>
-        <button type="button" role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1">Benchmark</button>
+    <section class="panel agent-section" id="connect" aria-labelledby="agent-title">
+      <div class="section-head">
+        <div>
+          <div class="kicker">Remote &amp; local MCP</div>
+          <h2 id="agent-title">Use CiteGate from your agent</h2>
+          <p>Agents and MCP clients can connect directly to this remote endpoint over HTTP JSON-RPC, or run the local stdio server with Python 3.10+.</p>
+        </div>
       </div>
-      <div class="tabpanel" role="tabpanel" id="p1" aria-labelledby="t1">
-        <p>You need Python 3.10 or newer. There are no runtime dependencies to install.</p>
-        <ol class="steps">
-          <li><b>Get the code</b><div class="code"><pre><code>git clone https://github.com/nurilzs/citegate-mcp.git
-cd citegate-mcp</code></pre><button type="button" data-copy>Copy</button></div></li>
-          <li><b>Add the server to your client.</b> Replace <code>/absolute/path/to</code> with your own folder.
-            <p>Claude Code:</p><div class="code"><pre><code>claude mcp add citegate -e PYTHONPATH=/absolute/path/to/citegate-mcp -- python3 -m citegate</code></pre><button type="button" data-copy>Copy</button></div>
-            <p>Other MCP clients (JSON config):</p><div class="code"><pre><code>{
+
+      <div class="endpoint-bar">
+        <div class="endpoint-meta">
+          <div class="endpoint-label">Remote MCP endpoint · HTTP JSON-RPC</div>
+          <code class="endpoint-url">https://citegate-mcp.vercel.app/mcp</code>
+          <p class="endpoint-note">Supports <code>initialize</code>, <code>ping</code>, <code>tools/list</code>, and <code>tools/call</code>. Audit sessions are stored in memory on the active server instance.</p>
+        </div>
+        <button type="button" class="primary" data-copy data-copy-text="https://citegate-mcp.vercel.app/mcp">Copy endpoint</button>
+      </div>
+
+      <div class="agent-grid">
+        <div class="agent-card">
+          <h3>Remote MCP configuration</h3>
+          <p>Add the remote endpoint to your MCP client configuration:</p>
+          <div class="code"><pre><code>{
   "mcpServers": {
     "citegate": {
-      "command": "python3",
-      "args": ["-m", "citegate"],
-      "cwd": "/absolute/path/to/citegate-mcp"
+      "url": "https://citegate-mcp.vercel.app/mcp"
     }
   }
 }</code></pre><button type="button" data-copy>Copy</button></div>
-            <p>If your client ignores <code>cwd</code>, set <code>PYTHONPATH</code> to the same folder under <code>env</code>.</p></li>
-          <li><b>Ask your agent to use the gate</b><div class="code"><pre><code>Start a CiteGate citation audit for this draft. Do not finish until the gate is open. Ask me about ambiguous references.</code></pre><button type="button" data-copy>Copy</button></div></li>
-        </ol>
+          <p class="agent-note">Configuration format and transport field names can vary depending on your MCP client.</p>
+
+          <h3>Run locally via stdio</h3>
+          <p>Clone the repository and start the dependency-free stdio server:</p>
+          <div class="code"><pre><code>python -m citegate</code></pre><button type="button" data-copy>Copy</button></div>
+        </div>
+
+        <div class="agent-card">
+          <h3>Recommended audit workflow</h3>
+          <ol class="agent-flow">
+            <li>Start an audit session with <code>start_citation_audit</code>.</li>
+            <li>Check every reference with <code>check_citation_audit</code>.</li>
+            <li>Fix metadata mismatches with <code>correct_reference_metadata</code>.</li>
+            <li>Replace unresolved citations with <code>replace_reference</code>.</li>
+            <li>Recheck every replacement before trusting it.</li>
+            <li>Finalize the draft only after the citation gate is open.</li>
+          </ol>
+
+          <div class="tool-groups">
+            <div class="tool-group">
+              <div class="tool-group-title">Verification tools (5)</div>
+              <div class="tool-chips">
+                <code class="tool-chip">verify_reference</code>
+                <code class="tool-chip">verify_references</code>
+                <code class="tool-chip">find_reference_candidates</code>
+                <code class="tool-chip">get_reference_evidence</code>
+                <code class="tool-chip">check_journal_evidence</code>
+              </div>
+            </div>
+            <div class="tool-group">
+              <div class="tool-group-title">Audit gate tools (7)</div>
+              <div class="tool-chips">
+                <code class="tool-chip">start_citation_audit</code>
+                <code class="tool-chip">check_citation_audit</code>
+                <code class="tool-chip">correct_reference_metadata</code>
+                <code class="tool-chip">replace_reference</code>
+                <code class="tool-chip">remove_reference</code>
+                <code class="tool-chip">accept_citation_exception</code>
+                <code class="tool-chip">get_citation_audit</code>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="tabpanel" role="tabpanel" id="p2" aria-labelledby="t2" hidden>
+
+      <div class="agent-examples">
+        <div class="agent-card">
+          <h3>List available tools (<code>tools/list</code>)</h3>
+          <div class="code"><pre><code>curl -X POST https://citegate-mcp.vercel.app/mcp \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'</code></pre><button type="button" data-copy>Copy</button></div>
+        </div>
+
+        <div class="agent-card">
+          <h3>Verify a reference (<code>tools/call</code>)</h3>
+          <div class="code"><pre><code>curl -X POST https://citegate-mcp.vercel.app/mcp \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "tools/call",
+    "params": {
+      "name": "verify_reference",
+      "arguments": {
+        "doi": "10.1038/s41598-023-41032-5",
+        "title": "Fabrication and errors in the bibliographic citations generated by ChatGPT",
+        "authors": ["William H. Walters", "Esther Isabelle Wilder"],
+        "year": 2023,
+        "venue": "Scientific Reports"
+      }
+    }
+  }'</code></pre><button type="button" data-copy>Copy</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="dock" id="reference-dock" aria-label="Audit trail, status guide, and benchmark">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="t2" aria-controls="p2" aria-selected="true">Audit trail</button>
+        <button type="button" role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">Status guide</button>
+        <button type="button" role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1">Benchmark</button>
+      </div>
+      <div class="tabpanel" role="tabpanel" id="p2" aria-labelledby="t2">
         <p>Every check, correction, replacement, and removal is recorded.</p>
         <ol id="trail"><li>No audit session yet.</li></ol>
       </div>
@@ -702,8 +832,21 @@ fetch('/api/benchmark').then(response=>response.ok?response.json():null).then(re
 const tabs=[...document.querySelectorAll('[role=tab]')];
 function selectTab(tab){tabs.forEach(t=>{const on=t===tab;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;$(t.getAttribute('aria-controls')).hidden=!on;});}
 tabs.forEach((tab,i)=>{tab.onclick=()=>selectTab(tab);tab.onkeydown=e=>{const step={ArrowRight:1,ArrowLeft:-1}[e.key];if(!step)return;const next=tabs[(i+step+tabs.length)%tabs.length];selectTab(next);next.focus();};});
-document.querySelectorAll('a[href="#connect"]').forEach(a=>a.addEventListener('click',()=>selectTab(tabs[0])));
-document.querySelectorAll('[data-copy]').forEach(button=>{button.onclick=async()=>{const code=button.parentElement.querySelector('code');try{await navigator.clipboard.writeText(code.textContent);button.textContent='Copied';}catch{getSelection().selectAllChildren(code);button.textContent='Selected';}setTimeout(()=>button.textContent='Copy',1600);};});
+document.querySelectorAll('[data-copy]').forEach(button=>{
+  const label=button.textContent;
+  button.onclick=async()=>{
+    const code=button.parentElement.querySelector('code');
+    const text=button.dataset.copyText||(code?code.textContent:'');
+    try{
+      await navigator.clipboard.writeText(text);
+      button.textContent='Copied';
+    }catch{
+      if(code)getSelection().selectAllChildren(code);
+      button.textContent='Selected';
+    }
+    setTimeout(()=>button.textContent=label,1600);
+  };
+});
 </script>
 </body>
 </html>
